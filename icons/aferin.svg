@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 470" role="img" aria-label="Cartoon: een man met snor steekt zijn duim op en zegt Aferin! Ders tamamlandı!">
+  <defs>
+    <linearGradient id="bgA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fe0c8"/><stop offset="1" stop-color="#33c3c5"/></linearGradient>
+    <linearGradient id="suitA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c9ccd3"/><stop offset="1" stop-color="#9ea3ad"/></linearGradient>
+    <linearGradient id="skinA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0b98f"/><stop offset="1" stop-color="#d9946a"/></linearGradient>
+    <clipPath id="clipA"><circle cx="210" cy="250" r="200"/></clipPath>
+  </defs>
+  <g transform="translate(130 10)">
+  <circle cx="210" cy="250" r="200" fill="url(#bgA)"/>
+    <g clip-path="url(#clipA)">
+      <!-- schaduw achter de figuur -->
+      <ellipse cx="225" cy="470" rx="190" ry="60" fill="#0f8a8e" opacity=".35"/>
+      <!-- pak -->
+      <path d="M60 470 C70 380 120 345 200 335 L240 335 C320 345 370 380 380 470 Z" fill="url(#suitA)"/>
+      <path d="M200 335 L170 470 L130 470 C140 420 160 370 200 335 Z" fill="#8d929c" opacity=".45"/>
+      <!-- overhemd -->
+      <path d="M183 336 L220 410 L257 336 Z" fill="#fff"/>
+      <path d="M183 336 L200 372 L220 352 Z M257 336 L240 372 L220 352 Z" fill="#eef1f6"/>
+      <!-- revers -->
+      <path d="M180 336 L218 420 L196 470 L160 360 Z" fill="#b4b8c1"/>
+      <path d="M260 336 L222 420 L244 470 L280 360 Z" fill="#b4b8c1"/>
+      <!-- stropdas -->
+      <path d="M208 356 L232 356 L238 372 L220 380 L202 372 Z" fill="#e55a9a"/>
+      <path d="M206 378 L234 378 L244 450 L220 470 L196 450 Z" fill="#ef6fab"/>
+      <g fill="#fff" opacity=".9"><circle cx="212" cy="392" r="2.4"/><circle cx="226" cy="400" r="2.4"/><circle cx="214" cy="414" r="2.4"/><circle cx="230" cy="424" r="2.4"/><circle cx="212" cy="436" r="2.4"/><circle cx="226" cy="446" r="2.4"/><circle cx="220" cy="366" r="2"/></g>
+    </g>
+    <!-- nek -->
+    <path d="M190 300 L250 300 L252 342 C235 352 205 352 188 342 Z" fill="#cf8a60"/>
+    <!-- oren -->
+    <ellipse cx="141" cy="228" rx="14" ry="22" fill="#d9946a"/>
+    <ellipse cx="299" cy="228" rx="14" ry="22" fill="#d9946a"/>
+    <!-- hoofd -->
+    <path d="M146 200 C146 140 180 112 220 112 C262 112 294 140 294 200 L294 240 C294 292 262 330 220 330 C178 330 146 292 146 240 Z" fill="url(#skinA)"/>
+    <!-- haar: volle, golvende kuif -->
+  <path d="M140 216 C126 160 140 104 186 82 C204 70 226 66 246 72 C276 80 300 100 306 140 C310 168 306 196 300 216 C296 190 288 172 276 162 C258 150 236 152 218 148 C192 144 168 150 158 168 C150 182 144 198 140 216 Z" fill="#1e1919"/>
+  <path d="M152 140 C156 104 186 80 222 76 C210 86 204 98 204 112 C190 104 170 114 152 140 Z" fill="#3a3232"/>
+  <path d="M206 110 C212 88 236 76 262 82 C250 90 244 100 244 112 C232 104 218 104 206 110 Z" fill="#3a3232"/>
+  <path d="M246 112 C254 94 280 92 296 112 C298 122 300 132 300 144 C290 126 270 118 246 112 Z" fill="#3a3232"/>
+  <path d="M170 122 C186 112 202 114 212 126 M216 118 C232 108 248 110 258 122 M262 122 C276 116 290 122 296 134" stroke="#5a5050" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <path d="M142 216 C140 198 142 184 148 174 L152 224 Z M298 216 C300 198 298 184 292 174 L288 224 Z" fill="#1e1919"/>
+  <!-- grijze slapen -->
+    <path d="M146 196 C146 206 148 214 150 222 L154 222 C152 212 151 204 152 194 Z M294 196 C294 206 292 214 290 222 L286 222 C288 212 289 204 288 194 Z" fill="#8a8585"/>
+    <!-- wenkbrauwen -->
+    <path d="M166 192 C176 178 198 176 210 188 C198 186 182 190 168 198 Z" fill="#1e1919"/>
+    <path d="M274 192 C264 178 242 176 230 188 C242 186 258 190 272 198 Z" fill="#1e1919"/>
+    <!-- ogen: zelfverzekerd, licht toegeknepen -->
+    <path d="M174 210 C184 202 198 202 206 210 C198 216 184 216 174 210 Z" fill="#fff"/>
+    <path d="M234 210 C242 202 256 202 266 210 C256 216 242 216 234 210 Z" fill="#fff"/>
+    <circle cx="191" cy="209" r="5.5" fill="#3b2516"/><circle cx="249" cy="209" r="5.5" fill="#3b2516"/>
+    <circle cx="193" cy="207" r="1.6" fill="#fff"/><circle cx="251" cy="207" r="1.6" fill="#fff"/>
+    <path d="M172 210 C184 200 198 200 208 209" stroke="#5a3a28" stroke-width="2.4" fill="none"/>
+    <path d="M232 209 C242 200 256 200 268 210" stroke="#5a3a28" stroke-width="2.4" fill="none"/>
+    <!-- neus -->
+    <path d="M220 214 C216 232 210 246 212 254 C216 260 226 260 230 254" stroke="#b9734c" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <!-- wangen -->
+    <ellipse cx="176" cy="252" rx="12" ry="7" fill="#e88a7a" opacity=".45"/><ellipse cx="264" cy="252" rx="12" ry="7" fill="#e88a7a" opacity=".45"/>
+    <!-- snor: groot, dicht snorblok dat naar beneden uitwaaiert en de mond bedekt -->
+    <path d="M196 250 C206 246 214 248 220 252 C226 248 234 246 244 250 C258 254 266 262 272 274 C282 290 290 302 294 314 C296 322 290 326 280 324 C262 322 242 324 220 326 C198 324 178 322 160 324 C150 326 144 322 146 314 C150 302 158 290 168 274 C174 262 182 254 196 250 Z" fill="#141010"/>
+    <g stroke="#3e3434" stroke-width="2" fill="none" stroke-linecap="round" opacity=".85"><path d="M186 259 Q166 285 150 312"/><path d="M189 259 Q172 285 156 312"/><path d="M191 259 Q174 285 161 313"/><path d="M194 258 Q183 285 167 316"/><path d="M197 258 Q186 285 172 312"/><path d="M200 258 Q189 285 178 313"/><path d="M202 258 Q191 285 184 312"/><path d="M205 257 Q195 285 189 317"/><path d="M208 257 Q203 285 195 316"/><path d="M210 257 Q207 285 200 312"/><path d="M213 257 Q208 285 206 315"/><path d="M216 256 Q215 285 212 316"/><path d="M219 256 Q220 285 217 312"/><path d="M221 256 Q223 285 223 315"/><path d="M224 256 Q226 285 228 312"/><path d="M227 257 Q230 285 234 312"/><path d="M230 257 Q237 285 240 316"/><path d="M232 257 Q239 285 245 313"/><path d="M235 257 Q245 285 251 314"/><path d="M238 258 Q249 285 256 316"/><path d="M240 258 Q251 285 262 313"/><path d="M243 258 Q256 285 268 314"/><path d="M246 258 Q257 285 273 313"/><path d="M249 259 Q266 285 279 311"/><path d="M251 259 Q265 285 284 315"/><path d="M254 259 Q271 285 290 314"/></g>
+    <g stroke="#141010" stroke-width="3.5" stroke-linecap="round"><path d="M152 312 l3 9"/><path d="M158 312 l-2 8"/><path d="M164 312 l-3 10"/><path d="M170 312 l-2 10"/><path d="M176 312 l2 8"/><path d="M182 312 l2 10"/><path d="M188 312 l2 11"/><path d="M194 312 l-2 9"/><path d="M200 312 l-3 7"/><path d="M206 312 l-2 9"/><path d="M212 312 l-2 7"/><path d="M218 312 l2 8"/><path d="M224 312 l2 10"/><path d="M230 312 l-3 7"/><path d="M236 312 l2 7"/><path d="M242 312 l2 9"/><path d="M248 312 l-3 9"/><path d="M254 312 l2 9"/><path d="M260 312 l-2 10"/><path d="M266 312 l-3 9"/><path d="M272 312 l-2 10"/><path d="M278 312 l2 8"/><path d="M284 312 l2 10"/></g>
+    <path d="M182 262 C190 256 200 254 208 256 M232 256 C240 254 250 256 258 262" stroke="#5a4e4e" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    <!-- kinlijn -->
+    
+    <!-- arm met duim omhoog -->
+    <path d="M352 470 C350 420 340 380 322 352 L292 360 C304 392 314 430 316 470 Z" fill="url(#suitA)"/>
+    <path d="M290 356 L326 346 L330 362 L294 372 Z" fill="#fff"/>
+    <!-- vuist -->
+    <rect x="284" y="282" width="62" height="72" rx="20" fill="url(#skinA)"/>
+    <path d="M290 300 H340 M290 318 H340 M290 336 H338" stroke="#b9734c" stroke-width="2.6" stroke-linecap="round"/>
+    <!-- duim -->
+    <path d="M300 288 C296 268 300 238 316 226 C328 218 338 228 332 242 C328 254 326 268 330 286 Z" fill="url(#skinA)"/>
+    <path d="M318 232 C322 230 327 232 327 236" stroke="#fff" stroke-width="2" fill="none" opacity=".7"/>
+    <path d="M302 286 C300 272 302 254 310 242" stroke="#b9734c" stroke-width="2" fill="none"/>
+    <!-- ring -->
+    <rect x="286" y="327" width="10" height="14" rx="3" fill="#d6d9df" stroke="#8d929c" stroke-width="1.5"/>
+  </g>
+  <!-- tekstballon -->
+  <g>
+    <path d="M14 40 H222 A20 20 0 0 1 242 60 V150 A20 20 0 0 1 222 170 H214 L276 232 L180 170 H34 A20 20 0 0 1 14 150 V60 A20 20 0 0 1 34 40 Z" fill="#fff" stroke="#14297a" stroke-width="4" stroke-linejoin="round"/>
+    <text x="128" y="96" text-anchor="middle" font-family="Lexend, 'Arial Rounded MT Bold', system-ui, sans-serif" font-size="40" font-weight="700" fill="#d01f2f">Aferin!</text>
+    <text x="128" y="136" text-anchor="middle" font-family="Lexend, system-ui, sans-serif" font-size="23" font-weight="600" fill="#14297a">Ders tamamlandı!</text>
+  </g>
+  <!-- sterretjes -->
+  <g fill="#ffd23f" stroke="#14297a" stroke-width="2" transform="translate(130 10)">
+    <path d="M360 120 l6 14 15 1 -12 9 4 15 -13-8 -13 8 4-15 -12-9 15-1z"/>
+    <path d="M376 210 l4 9 10 1 -8 6 3 10 -9-5 -9 5 3-10 -8-6 10-1z"/>
+  </g>
+</svg>

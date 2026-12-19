@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lale Turks</title>
+<meta name="claude:search" content="Een complete cursus Turks voor Nederlandstaligen, van beginner tot ERK A2, verdeeld over 26 weken van ongeveer vier uur. Je leert woorden met typen en herhalen, oefent grammatica met eindeloze invuloefeningen, traint getallen, klok en prijzen, spreekt zinnen in en voert rollenspellen met een tutor. Kobaltblauw en turquoise in de stijl van Iznik-tegels, met tulpen. Ook wel taalcursus, leerplatform of taalinstituut-app.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1f3fa6">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lale">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0a1230);--bg2:light-dark(#eef3ff,#111c44);--ink:light-dark(#121833,#e8ecfa);--mute:light-dark(#4f5878,#a4aed0);
+--cob:light-dark(#1f3fa6,#1b3590);--cobd:light-dark(#14297a,#0d1b55);--tur:light-dark(#0f8a8e,#33c3c5);--red:light-dark(#d01f2f,#ff5a63);
+--line:light-dark(#d5ddf2,#26346b);--card:light-dark(#ffffff,#0f1a40);--ok:light-dark(#0b7a4b,#4fd69a);--warn:light-dark(#9a5b00,#ffbf5c);--bad:light-dark(#b3192a,#ff7a83)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Lexend,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{line-height:1.1;margin:0 0 .4em;font-weight:600}
+h1{font-size:clamp(32px,5vw,50px)}h2{font-size:clamp(24px,3.4vw,34px)}h3{font-size:20px}h4{font-size:17px;margin-top:1.4em;color:var(--cob)}
+:root[data-theme=dark] h4{color:var(--tur)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) h4{color:var(--tur)}}
+p{margin:.5em 0}a{color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--tur);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,4vw,env(safe-area-inset-right,0px)) 0 max(16px,4vw,env(safe-area-inset-left,0px))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--cobd);z-index:40}
+/* kop */
+.top{background:var(--cob);color:#fff;position:relative;overflow:hidden;padding-top:env(safe-area-inset-top,0px)}
+.top .wrap{display:flex;align-items:center;gap:14px;padding-block:14px;position:relative;z-index:1}
+.top .tiles{position:absolute;inset:0 0 0 auto;width:min(520px,60%);opacity:.22;pointer-events:none}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none}
+.logo b{font-size:22px;font-weight:700;letter-spacing:.2px}
+.logo span{font-size:13px;opacity:.85;display:block;line-height:1.2}
+.sync{color:#fff;text-decoration:none;margin-left:auto;font-size:13px;opacity:.9;text-align:right;max-width:40%}
+@media(max-width:520px){.sync{font-size:12px}.logo span{display:none}}
+nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--cobd);display:flex;overflow-x:auto;scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs .wrap{display:flex;gap:4px;padding-block:6px}
+nav.tabs a{flex:none;color:#dfe6ff;text-decoration:none;padding:10px 14px;border-radius:10px;font-size:15px;min-height:44px;display:flex;align-items:center}
+nav.tabs a[aria-current]{background:#fff;color:var(--cobd);font-weight:600}
+main{padding-bottom:60px}
+.band{padding-block:clamp(22px,4vw,48px)}
+/* held */
+.hero{background:var(--cob);color:#fff}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:28px;align-items:center}
+.hero .kicker{font-size:15px;opacity:.85}
+.hero h1{margin:.15em 0 .2em}
+.hero .sub{font-size:18px;opacity:.92;max-width:34em}
+.hero [say]{color:#fff;text-decoration-color:rgba(255,255,255,.5)}
+.hero svg.art{width:100%;height:auto;max-height:380px}
+@media(max-width:760px){.hero .wrap{grid-template-columns:1fr}.hero svg.art{max-height:200px}}
+.ringrow{display:flex;gap:18px;align-items:center;margin:18px 0;flex-wrap:wrap}
+.ring{width:96px;height:96px;flex:none}
+.ringrow p{margin:0;font-size:15px;opacity:.95}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 18px;border-radius:12px;border:0;background:var(--red);color:#fff;font-weight:600;text-decoration:none;font-size:16px}
+.btn.alt{background:transparent;border:2px solid currentColor;color:inherit}
+.btn.soft{background:var(--bg2);color:var(--ink)}
+.btn.sm{min-height:38px;padding:6px 12px;font-size:14px}
+.btn:disabled{opacity:.45;cursor:default}
+.hero .btn.alt{color:#fff}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.card h3{margin-bottom:.3em}
+.mute{color:var(--mute)}
+.small{font-size:14px}
+.task{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);text-decoration:none}
+.task:last-child{border-bottom:0}
+.task .chk{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center;font-size:15px}
+.task.done .chk{background:var(--tur);border-color:var(--tur);color:#fff}
+.task .t{flex:1}.task .m{font-size:14px;color:var(--mute);flex:none}
+.bar{height:8px;border-radius:8px;background:var(--bg2);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--tur);border-radius:8px}
+.stat b{display:block;font-size:clamp(28px,4vw,40px);font-weight:700;color:var(--cob);line-height:1.1}
+:root[data-theme=dark] .stat b{color:var(--tur)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .stat b{color:var(--tur)}}
+/* cursus */
+.fase{margin-top:28px}
+.lrow{display:grid;grid-template-columns:52px minmax(0,1fr) 120px;gap:14px;align-items:center;padding:12px 14px;border-radius:14px;text-decoration:none;border:1px solid transparent}
+.lrow:hover{background:var(--bg2)}
+.lrow.now{border-color:var(--red);background:var(--bg2)}
+.lrow .no{width:44px;height:44px;border-radius:12px;background:var(--cob);color:#fff;display:grid;place-items:center;font-weight:700}
+.lrow.rev .no{background:var(--tur)}.lrow.ex .no{background:var(--red)}
+@media(max-width:520px){.lrow{grid-template-columns:44px minmax(0,1fr)}.lrow .pb{grid-column:2}}
+/* les */
+.lhead{background:var(--bg2)}
+.lhead .wrap{padding-block:22px}
+.ltabs{display:flex;gap:6px;overflow-x:auto;margin-top:14px;padding-bottom:2px}
+.ltabs button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 16px;min-height:44px}
+.ltabs button[aria-pressed=true]{background:var(--cob);border-color:var(--cob);color:#fff}
+.prose{max-width:760px}
+.scroll{overflow-x:auto}
+table.g{border-collapse:collapse;margin:10px 0;min-width:280px}
+table.g td,table.g th{border-bottom:1px solid var(--line);padding:7px 12px 7px 0;text-align:left;vertical-align:top}
+table.g th{font-size:14px;color:var(--mute);font-weight:500}
+[say]{color:var(--cob);cursor:pointer;text-decoration:underline dotted 1px;text-underline-offset:3px}
+:root[data-theme=dark] [say]{color:var(--tur)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) [say]{color:var(--tur)}}
+.note{background:var(--bg2);border-radius:12px;padding:10px 14px;font-size:15px}
+.ex{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
+.ex .tr{font-weight:600}
+.play{flex:none;width:40px;height:40px;border-radius:50%;border:0;background:var(--bg2);color:var(--cob);display:grid;place-items:center}
+.play svg{width:18px;height:18px}
+.play.big{width:56px;height:56px}.play.big svg{width:24px;height:24px}
+/* oefenkaart */
+.quiz{max-width:640px}
+.qcard{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:clamp(18px,3vw,28px)}
+.qcard .q{font-size:clamp(20px,3vw,26px);font-weight:600;margin:6px 0 4px}
+.qcard .h{color:var(--mute);font-size:15px}
+.ans{display:flex;gap:8px;margin-top:16px}
+.ans input{flex:1;font-size:18px;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);min-height:50px}
+.ans input:focus{border-color:var(--tur);outline:none}
+.keys{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.keys button{min-width:44px;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);font-size:17px}
+.fb{margin-top:14px;padding:12px 14px;border-radius:12px;font-size:16px}
+.fb.ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+.fb.mid{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.fb.bad{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
+.fb b{color:var(--ink)}
+.opts{display:grid;gap:8px;margin-top:14px}
+.opts button{text-align:left;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);min-height:50px;font-size:16px}
+.opts button.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent)}
+.opts button.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,transparent)}
+.score{display:flex;gap:16px;font-size:14px;color:var(--mute);margin-bottom:10px;flex-wrap:wrap}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--bg2);font-size:13px}
+select,.inp{padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);min-height:44px;font-size:16px}
+textarea.inp{width:100%;min-height:150px;resize:vertical}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chips button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;min-height:44px;font-size:15px}
+.chips button[aria-pressed=true]{background:var(--tur);border-color:var(--tur);color:#fff}
+/* dialoog en gesprek */
+.dl{display:grid;gap:10px;max-width:760px}
+.ln{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start}
+.ln .who{font-size:13px;color:var(--mute);margin-bottom:2px}
+.bub{background:var(--bg2);border-radius:16px 16px 16px 4px;padding:10px 14px}
+.ln.me .bub{background:color-mix(in srgb,var(--tur) 16%,var(--card))}
+.bub .nl{font-size:14px;color:var(--mute);margin-top:2px}
+.hidetr .ln.me .trtxt{filter:blur(6px);cursor:pointer}
+.chat{display:grid;gap:12px;max-width:760px}
+.msg{max-width:88%}
+.msg.u{justify-self:end}
+.msg.u .bub{background:var(--cob);color:#fff;border-radius:16px 16px 4px 16px}
+.msg .fbk{font-size:14px;margin-top:6px;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--warn) 14%,transparent)}
+.composer{display:flex;gap:8px;margin-top:14px;max-width:760px}
+.composer input{flex:1}
+.mic{width:50px;height:50px;border-radius:50%;border:0;background:var(--red);color:#fff;display:grid;place-items:center;flex:none}
+.mic svg{width:22px;height:22px}
+.mic.on{animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 10px color-mix(in srgb,var(--red) 25%,transparent)}}
+@media(prefers-reduced-motion:reduce){.mic.on{animation:none;outline:4px solid var(--red)}}
+.wd{display:inline-block;padding:1px 4px;border-radius:6px;margin:1px}
+.wd.y{background:color-mix(in srgb,var(--ok) 18%,transparent)}.wd.n{background:color-mix(in srgb,var(--bad) 18%,transparent)}
+.wlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:2px 18px}
+.wlist div{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
+.wlist .lv{width:10px;height:10px;border-radius:50%;flex:none;background:var(--line)}
+.wbars{display:flex;gap:3px;align-items:flex-end;height:120px}
+.wbars div{flex:1;background:var(--bg2);border-radius:4px 4px 0 0;position:relative}
+.wbars div i{position:absolute;inset:auto 0 0;background:var(--tur);border-radius:4px 4px 0 0}
+.wbars div.now i{background:var(--red)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;z-index:50;max-width:min(92vw,520px);display:none}
+.conj td,.conj th{white-space:nowrap}
+.alpha{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
+.alpha button{min-height:64px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-size:24px;font-weight:600}
+.alpha button small{display:block;font-size:12px;font-weight:400;color:var(--mute)}
+.cele{position:fixed;inset:0;background:rgba(10,18,48,.62);display:grid;place-items:center;z-index:60;padding:16px}
+.cele .card{max-width:420px;width:100%;text-align:center;max-height:92vh;overflow:auto}
+.cele img{width:100%;height:auto;display:block;margin-bottom:6px}
+footer{border-top:1px solid var(--line);padding:20px 0 calc(20px + env(safe-area-inset-bottom,0px));color:var(--mute);font-size:14px}
+</style>
+</head>
+<body>
+<header class="top">
+  <svg class="tiles" viewBox="0 0 520 120" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><defs><pattern id="tp" width="60" height="60" patternUnits="userSpaceOnUse"><g fill="none" stroke="#fff" stroke-width="2"><circle cx="30" cy="30" r="12"/><path d="M30 6c6 8 6 16 0 24-6-8-6-16 0-24zM30 54c6-8 6-16 0-24-6 8-6 16 0 24zM6 30c8 6 16 6 24 0-8-6-16-6-24 0zM54 30c-8 6-16 6-24 0 8-6 16-6 24 0z"/><path d="M0 0l12 12M60 0L48 12M0 60l12-12M60 60L48 48"/></g></pattern></defs><rect width="520" height="120" fill="url(#tp)"/></svg>
+  <div class="wrap">
+    <a class="logo" href="#vandaag" aria-label="Lale Turks, naar vandaag">
+      <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 36V22" stroke="#7fe0c8" stroke-width="2.5"/><path d="M20 30c-5-1-8-4-9-8 5 0 8 3 9 8z" fill="#7fe0c8"/><path d="M20 23c-7-2-10-8-8-17 3 3 5 5 8 5s5-2 8-5c2 9-1 15-8 17z" fill="#ff5a63"/><path d="M20 23c-3-3-4-8-2-14 1 2 2 3 2 3s1-1 2-3c2 6 1 11-2 14z" fill="#ffd2d5"/></svg>
+      <div><b>Lale</b><span>Turks voor Nederlanders · A1 → A2</span></div>
+    </a>
+    <a class="sync" id="sync" href="#account">Voortgang op dit apparaat</a>
+  </div>
+</header>
+<nav class="tabs" aria-label="Modules"><div class="wrap" id="nav">
+  <a href="#vandaag">Vandaag</a><a href="#cursus">Cursus</a><a href="#woorden">Woorden</a><a href="#grammatica">Grammatica</a><a href="#cijfers">Cijfers</a><a href="#spreken">Spreken</a><a href="#gesprek">Gesprek</a><a href="#voortgang">Voortgang</a>
+</div></nav>
+<main id="app"><div class="wrap band"><p>Cursus laden…</p></div></main>
+<footer><div class="wrap">Lale · 26 weken van ongeveer 4 uur naar ERK A2. Klik op blauwe Turkse woorden om ze te horen. De tutor is een AI en kan fouten maken: twijfel je, vraag het je schoonfamilie. <a href="#account">Account</a></div></footer>
+<div class="toast" id="toast" role="status"></div>
+<script src="config.js"></script>
+<script src="data.js"></script>
+<script src="tr.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
