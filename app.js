@@ -532,6 +532,95 @@ function tutorElsewhere(l) {
     <p class="small mute" style="margin-bottom:0">Geen tutor bij de hand? Speel het rollenspel met je partner of schoonfamilie en vink het daarna af.</p></div>`;
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-gdone]'); if (b) { mark(+b.dataset.gdone, 'write'); b.textContent = 'Gesprek gevoerd ✓'; } });
+// ---------- oefengesprek zonder AI (werkt overal, gratis) ----------
+// De app speelt de andere persoon uit de dialoog van de les; jij zegt of typt jouw beurten.
+function scriptSrc(l) {
+  if (l.dialog.length) return l;
+  const pool = LESSONS.filter(x => x.dialog.length && (!l.review || l.review.includes(x.n)));
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+function scriptBox(host, l) {
+  let src = scriptSrc(l), people, me, i, log, tries, good, hintLvl, busy;
+  const reset = keepMe => {
+    people = [...new Set(src.dialog.map(d => d[0]))];
+    if (!keepMe || !people.includes(me)) me = people.includes('Daan') ? 'Daan' : people[people.length - 1];
+    i = 0; log = []; tries = 0; good = 0; hintLvl = 0; busy = false;
+  };
+  reset();
+  const target = () => src.dialog[i];
+  const scoreOf = (tr, said) => {
+    const t = tr.replace(/\bDaan\b/g, '').trim() || tr; // je eigen naam telt niet mee
+    return compareSpeech(t, said);
+  };
+  const hint = tr => tr.split(' ').map(w => { const m = w.match(/^([^\wçğıöşüâîûÇĞİÖŞÜ]*)(.)(.*?)([.,!?…]*)$/i); return m ? m[1] + m[2] + m[3].replace(/./g, '·') + m[4] : w; }).join(' ');
+  // Beurten van de ander automatisch afspelen tot jij aan de beurt bent
+  const advance = () => {
+    const lines = [];
+    while (i < src.dialog.length && src.dialog[i][0] !== me) { const [who, tr, nl] = src.dialog[i]; log.push({ who, tr, nl }); lines.push({ text: tr, who }); i++; }
+    if (lines.length) sayLines(lines);
+    draw();
+  };
+  const draw = () => {
+    const done = i >= src.dialog.length, cur = done ? null : target();
+    const mine = src.dialog.filter(d => d[0] === me).length;
+    host.innerHTML = `<div class="card" style="max-width:760px;margin-bottom:14px"><h3>Oefengesprek${src !== l ? ` · uit les ${src.n}: ${esc(src.title)}` : ''}</h3>
+      <p class="mute small" style="margin:0 0 10px">De app speelt de ander en spreekt die zinnen uit. Jij krijgt in het Nederlands te zien wat je moet zeggen. Spreek het in of typ het in het Turks. Dit werkt zonder internet-AI en is gratis.</p>
+      <div class="row small"><label>Mijn rol <select id="srl">${people.map(p => `<option ${p === me ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></label>
+      <span class="mute">Beurten in deze les: ${cnt(l.n, 'gesprek')}</span></div></div>
+      <div class="chat" id="sch">${log.map(m => m.u ? `<div class="msg u"><div class="bub">${esc(m.said)}</div><div class="fbk" style="background:${m.pct >= 75 ? 'color-mix(in srgb,var(--ok) 14%,transparent)' : ''}">${m.pct >= 75 ? 'Goed! ' : m.pct >= 40 ? 'Bijna. ' : 'Zo zeg je het: '}<b say>${esc(m.tr)}</b></div></div>` :
+        `<div class="msg"><div class="who small mute">${esc(m.who)}</div><div class="bub"><div say>${esc(m.tr)}</div><details class="nl"><summary>Vertaling</summary>${esc(m.nl)}</details></div></div>`).join('')}</div>
+      ${done ? `<div class="qcard" style="max-width:760px;margin-top:14px"><div class="q">Gesprek klaar!</div><p class="h">${good} van ${mine} beurten in één keer goed.</p>
+        <div class="row"><button class="btn" id="sagain">Nog een keer</button>${people.length > 1 ? `<button class="btn soft" id="sswap">Speel de andere rol</button>` : ''}${l.dialog.length ? '' : `<button class="btn soft" id="snew">Ander gesprek</button>`}</div></div>` :
+      `<div class="qcard" style="max-width:760px;margin-top:14px"><div class="small mute">Jouw beurt (${esc(me)}). Zeg in het Turks:</div><div class="q">${esc(cur[2])}</div>
+        ${hintLvl ? `<p class="h" style="font-family:ui-monospace,monospace">${esc(hintLvl > 1 ? cur[1] : hint(cur[1]))}</p>` : ''}
+        <form class="composer" id="sf" autocomplete="off" style="margin-top:10px">${dict ? `<button type="button" class="mic" id="smic" aria-label="Spreek in">${ICON.mic}</button>` : ''}<input class="inp" id="sin" lang="tr" autocapitalize="off" placeholder="Jouw zin in het Turks" aria-label="Jouw zin"><button class="btn">Controleer</button></form>
+        <div class="keys">${KEYS.map(k => `<button type="button" data-k4="${k}">${k}</button>`).join('')}</div>
+        <div id="sres"></div>
+        <div class="row" style="margin-top:10px"><button class="btn soft sm" id="shint">${hintLvl ? 'Toon hele zin' : 'Hint'}</button><button class="btn soft sm" id="sskip">Sla over</button></div></div>`}`;
+    host.querySelector('#sch').lastElementChild?.scrollIntoView({ block: 'nearest' });
+    host.querySelector('#srl').onchange = e => { me = e.target.value; reset(true); advance(); };
+    if (done) {
+      host.querySelector('#sagain').onclick = () => { reset(true); advance(); };
+      const sw = host.querySelector('#sswap'); if (sw) sw.onclick = () => { me = people.find(p => p !== me); reset(true); advance(); };
+      const nw = host.querySelector('#snew'); if (nw) nw.onclick = () => { src = scriptSrc(l); reset(); advance(); };
+      return;
+    }
+    const inp = host.querySelector('#sin'), res = host.querySelector('#sres');
+    host.querySelectorAll('[data-k4]').forEach(b => b.onclick = () => { inp.value += b.dataset.k4; inp.focus(); });
+    host.querySelector('#shint').onclick = () => { hintLvl = Math.min(2, hintLvl + 1); const v = inp.value; draw(); host.querySelector('#sin').value = v; };
+    const next = (said, pct) => { log.push({ u: 1, said: said || '(overgeslagen)', tr: cur[1], pct }); i++; tries = 0; hintLvl = 0; advance(); };
+    host.querySelector('#sskip').onclick = () => next('', 0);
+    host.querySelector('#sf').onsubmit = e => {
+      e.preventDefault(); const said = inp.value.trim(); if (!said) return inp.focus();
+      const r = scoreOf(cur[1], said); tries++;
+      if (r.pct >= 75) { if (tries === 1 && !hintLvl) good++; bump(l.n, 'gesprek'); say(cur[1]); next(said, r.pct); return; }
+      res.innerHTML = `<div style="margin-top:10px">${r.res.map(x => `<span class="wd ${x.ok ? 'y' : 'n'}">${esc(x.w)}</span>`).join(' ')}</div>
+        <div class="fb ${r.pct >= 40 ? 'mid' : 'bad'}">${r.pct >= 40 ? 'Bijna! De rode woorden kloppen nog niet.' : 'Dat lijkt nog niet op de verwachte zin.'} Probeer het opnieuw, vraag een hint, of ga verder.</div>
+        <div class="row" style="margin-top:8px"><button class="btn soft sm" id="sok">Mijn zin betekent hetzelfde</button><button class="btn soft sm" id="sgo">Toon antwoord en ga verder</button></div>`;
+      res.querySelector('#sok').onclick = () => { bump(l.n, 'gesprek'); next(said, 75); };
+      res.querySelector('#sgo').onclick = () => { say(cur[1]); next(said, r.pct); };
+    };
+    const mic = host.querySelector('#smic');
+    if (mic) mic.onclick = () => {
+      if (mic.classList.contains('on')) { dict.stop().catch(() => {}); return; }
+      let acc = '';
+      dTarget = { partial: t => inp.value = acc + t, final: t => { acc += t + ' '; inp.value = acc.trim(); }, state: s => { mic.classList.toggle('on', s === 'listening'); mic.innerHTML = s === 'listening' ? ICON.stop : ICON.mic; if (s === 'idle' && inp.value.trim()) host.querySelector('#sf').requestSubmit(); } };
+      dict.start().catch(e => toast(e?.code === 'not_granted' ? 'Microfoon niet toegestaan. Typ je antwoord.' : 'Inspreken lukte niet. Typ je antwoord.'));
+    };
+    inp.focus({ preventScroll: true });
+  };
+  advance();
+}
+// Gesprek-tab: oefengesprek (altijd), AI-tutor (Claude) en schrijfopdracht
+function talkPanel(host, l, start) {
+  const modes = [['s', 'Oefengesprek'], ['c', 'AI-tutor'], ['w', 'Schrijfopdracht']];
+  let g = start || (sampleCap ? 'c' : 's');
+  host.innerHTML = `<div class="chips" style="margin-bottom:16px">${modes.map(([k, t]) => `<button aria-pressed="${k === g}" data-g="${k}">${t}</button>`).join('')}</div><div id="gb"></div>`;
+  const go = () => ({ s: scriptBox, c: chatBox, w: writeBox })[g](host.querySelector('#gb'), l);
+  host.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { g = b.dataset.g; host.querySelectorAll('[data-g]').forEach(x => x.setAttribute('aria-pressed', x === b)); go(); });
+  go();
+  return () => g;
+}
 function chatBox(host, l) {
   const key = String(l.n);
   let hist = S.chats[key] || [];
@@ -584,7 +673,7 @@ function writeBox(host, l) {
   host.innerHTML = `<div class="card" style="max-width:760px"><h3>Schrijfopdracht</h3><p>${esc(l.write)}</p>
     <textarea class="inp" id="wtxt" lang="tr" placeholder="Schrijf hier in het Turks…" aria-label="Je tekst"></textarea>
     <div class="keys">${KEYS.map(k => `<button type="button" data-k3="${k}">${k}</button>`).join('')}</div>
-    <div class="row" style="margin-top:12px"><button class="btn" id="wgo" ${sampleCap ? '' : 'disabled'}>Laat nakijken</button>${sampleCap ? '' : `<a class="btn soft" href="${TUTOR_URL}#gesprek" target="_blank" rel="noopener">Laat nakijken in Claude</a>`}</div><div id="wres"></div></div>`;
+    <div class="row" style="margin-top:12px"><button class="btn" id="wgo" ${sampleCap ? '' : 'disabled'}>Laat nakijken</button>${sampleCap ? '' : `<a class="btn soft" href="${TUTOR_URL}#gesprek" target="_blank" rel="noopener">Laat nakijken in Claude</a><button class="btn soft" data-gdone="${l.n}">${(S.done[l.n] || {}).write ? 'Gedaan ✓' : 'Geschreven en zelf nagekeken'}</button>`}</div>${sampleCap ? '' : '<p class="small mute">Nakijken door AI kan alleen in de Claude-versie. Je tekst blijft hier bewaard op dit apparaat; kopieer hem en plak hem daar.</p>'}<div id="wres"></div></div>`;
   const ta = host.querySelector('#wtxt');
   try { ta.value = localStorage.getItem('lale-w-' + (uid || '') + l.n) || ''; } catch (e) {}
   ta.oninput = () => { try { localStorage.setItem('lale-w-' + (uid || '') + l.n, ta.value); } catch (e) {} };
@@ -725,10 +814,7 @@ function vLesson(n, tab) {
     speakTrainer($('#sp'), src.length ? src : LESSONS.flatMap(x => x.phrases || []), n);
   }
   if (tab === 'gesprek') {
-    body.innerHTML = `<div class="chips" style="margin-bottom:16px"><button aria-pressed="true" data-g="c">Rollenspel</button><button aria-pressed="false" data-g="w">Schrijfopdracht</button></div><div id="gb"></div>`;
-    const sw = k => { body.querySelectorAll('[data-g]').forEach(b => b.setAttribute('aria-pressed', b.dataset.g === k)); (k === 'c' ? chatBox : writeBox)($('#gb'), l); };
-    body.querySelectorAll('[data-g]').forEach(b => b.onclick = () => sw(b.dataset.g));
-    sw('c');
+    talkPanel(body, l);
   }
 }
 function wordsPanel(body, ws, title) {
@@ -850,14 +936,13 @@ function vSpeak() {
 }
 function vChat() {
   const w = curWeek();
-  app.innerHTML = `<section class="band"><div class="wrap"><h2>Gesprek met de tutor</h2>
-    <p class="mute" style="max-width:64ch">Kies een situatie. De tutor speelt een rol, praat op jouw niveau en verbetert je zinnen. Spreken kan via de microfoon; typen mag altijd.</p>
+  app.innerHTML = `<section class="band"><div class="wrap"><h2>Gesprekken oefenen</h2>
+    <p class="mute" style="max-width:64ch">Kies een situatie. In het oefengesprek speelt de app de ander en zeg jij je eigen zinnen; dat werkt overal en is gratis. De AI-tutor (alleen in Claude) praat vrij met je en verbetert je zinnen. Spreken kan via de microfoon; typen mag altijd.</p>
     <div class="row" style="margin:12px 0 18px"><select id="cs" aria-label="Situatie">${LESSONS.filter(l => l.chat).map(l => `<option value="${l.n}" ${l.n === w ? 'selected' : ''}>Les ${l.n}: ${esc(l.chat.t)}</option>`).join('')}</select>
-    <div class="chips"><button aria-pressed="true" data-g="c">Rollenspel</button><button aria-pressed="false" data-g="w">Schrijfopdracht</button></div></div><div id="cb"></div></div></section>`;
-  let g = 'c';
-  const go = () => { const l = LESSONS[+$('#cs').value - 1]; (g === 'c' ? chatBox : writeBox)($('#cb'), l); };
+</div><div id="cb"></div></div></section>`;
+  let mode = null;
+  const go = () => { const l = LESSONS[+$('#cs').value - 1]; mode = talkPanel($('#cb'), l, mode?.()); };
   $('#cs').onchange = go;
-  app.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { g = b.dataset.g; app.querySelectorAll('[data-g]').forEach(x => x.setAttribute('aria-pressed', x === b)); go(); });
   go();
 }
 function vAccount(sub) {
