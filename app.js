@@ -420,7 +420,7 @@ function quiz(host, next, opt = {}) {
     const sc = `<div class="score"><span>Goed: <b>${good}</b></span><span>Fout: <b>${bad}</b></span>${opt.total ? `<span>Vraag ${Math.min(n + 1, opt.total)} van ${opt.total}</span>` : ''}${opt.extra ? opt.extra() : ''}</div>`;
     if (opt.total && n >= opt.total) { host.innerHTML = sc + `<div class="qcard"><div class="q">Klaar! ${good} van ${n} goed.</div><div class="row" style="margin-top:14px"><button class="btn" data-a="again">Nog een ronde</button></div></div>`; opt.onEnd?.(good, n); host.querySelector('[data-a=again]').onclick = () => { good = bad = n = 0; fresh(); }; return; }
     if (item.intro) {
-      host.innerHTML = sc + `<div class="qcard"><span class="pill">Nieuw woord</span><div class="row" style="margin-top:10px">${playBtn(item.say, 'big')}<div><div class="q">${esc(item.say)}</div><div class="h">${esc(item.nl)}</div></div></div><div class="row" style="margin-top:16px"><button class="btn" data-a="go">Oefenen</button></div></div>`;
+      host.innerHTML = sc + `<div class="qcard"><span class="pill">Nieuw woord</span><div class="row" style="margin-top:10px">${playBtn(item.say, 'big')}<div><div class="q">${esc(item.say)}</div><div class="h">${esc(item.nl)}</div></div></div>${item.w && noteOf(item.w) ? `<p class="small note" style="margin:12px 0 0"><b>Wanneer gebruik je dit?</b> ${esc(noteOf(item.w))}</p>` : ''}<div class="row" style="margin-top:16px"><button class="btn" data-a="go">Oefenen</button>${item.w ? `<button class="btn soft" data-wi="${esc(item.w.tr)}">Uitleg en vormen</button>` : ''}</div></div>`;
       host.querySelector('[data-a=go]').onclick = () => { item.intro = false; draw(); };
       say(item.say); return;
     }
@@ -447,7 +447,7 @@ function quiz(host, next, opt = {}) {
     opt.onResult?.(item, r);
     const fb = host.querySelector('#fb'), a = item.a[0];
     fb.innerHTML = `<div class="fb ${r === 2 ? 'ok' : r === 1 ? 'mid' : 'bad'}">${r === 2 ? 'Goed!' : r === 1 ? 'Bijna goed, let op de Turkse letters:' : 'Het juiste antwoord is:'} ${r === 2 && !item.opts ? '' : `<b>${esc(a)}</b>`} ${item.say ? `<button class="play" style="display:inline-grid;vertical-align:middle;width:34px;height:34px" data-say="${esc(item.say)}" aria-label="Beluister">${ICON.play}</button>` : ''}</div>
-      <div class="row" style="margin-top:12px"><button class="btn" id="nx">Volgende</button><span class="mute small">of druk op Enter</span></div>`;
+      <div class="row" style="margin-top:12px"><button class="btn" id="nx">Volgende</button>${item.w ? `<button class="btn soft sm" data-wi="${esc(item.w.tr)}">Uitleg en vormen</button>` : ''}<span class="mute small">of druk op Enter</span></div>`;
     if (r && item.say && !item.auto) say(item.say);
     const nx = fb.querySelector('#nx'); nx.onclick = fresh; if (item.opts) nx.focus({ preventScroll: true });
     if (!item.opts) host.querySelector('#qa').readOnly = true;
@@ -459,6 +459,141 @@ function quiz(host, next, opt = {}) {
 }
 
 // woordensessie: nieuwe + te herhalen woorden
+// ---------- uitleg bij woorden: gebruik, vormen per persoon, woord-voor-woord ----------
+const NONVERB = new Set(['ekmek', 'mercimek', 'parmak']);
+const IRV = new Set(['almak', 'bilmek', 'bulmak', 'durmak', 'gelmek', 'görmek', 'kalmak', 'olmak', 'ölmek', 'sanmak', 'vermek', 'varmak', 'vurmak']);
+const lastW = s => s.split(' ').at(-1);
+const isVerb = tr => /m[ae]k$/.test(tr) && !NONVERB.has(tr);
+const verbObj = tr => { const known = VERBS.find(v => v.i === tr); if (known) return known; const l = lastW(tr); return { i: tr, ir: IRV.has(l), dt: /etmek$/.test(l) || l === 'gitmek' }; };
+// Leenwoorden die niet verzachten (avukat → avukatı) en woorden die geen zelfstandig naamwoord zijn
+const NOSOFT = new Set(['avukat', 'tuvalet', 'pasaport', 'ceket', 'fiyat', 'davet', 'seyahat', 'Şubat', 'kartvizit', 'bisiklet', 'dikkat', 'bulut', 'kısmet', 'rahat', 'saat', 'market', 'bilet', 'şirket']);
+const NOFORMS = new Set(['evet', 'fakat', 'anlaştık', 'nakit', 'hayır', 'tamam', 'lütfen', 'merhaba', 'selam']);
+const nounObj = tr => NOUNS.find(n => n.w === tr) || { w: tr, ...(NOSOFT.has(tr) ? { soft: false } : tr === 'kalp' ? { soft: true } : {}) };
+const nsyl = w => [...w].filter(c => 'aeıioöuü'.includes(c)).length;
+// "ik ben …" met dezelfde k→ğ-regel als bij de naamwoorden (çocuğum, maar avukatım)
+function copS(a, p, neg) {
+  const o = nounObj(a), sf = o.soft ?? (!o.prop && nsyl(a) > 1 && /[pçtk]$/.test(a));
+  const f = TR.cop(a, p, neg);
+  return !neg && sf && (p === 0 || p === 3) ? TR.soften(a) + f.slice(a.length) : f;
+}
+const noteOf = w => WNOTES[TR.lc(w.tr)] || WNOTES[TR.lc(altsOf(w.tr)[0])] || '';
+const VT = [['prog', 'nu (-iyor)'], ['past', 'verleden (-di)'], ['fut', 'toekomst (-ecek)'], ['aor', 'gewoonlijk']];
+const CASES = [['pl', 'meervoud'], ['loc', 'in/op/bij'], ['dat', 'naar'], ['abl', 'van/uit'], ['acc', 'het/de (lijdend vw.)'], ['gen', 'van (bezit)'], ['ile', 'met']];
+const POSSL = [['p1s', 'mijn'], ['p2s', 'jouw'], ['p3s', 'zijn/haar'], ['p1p', 'ons/onze'], ['p2p', 'uw/jullie'], ['p3p', 'hun']];
+// Woordenboek met alle vormen, voor de woord-voor-woord-uitleg (één keer opgebouwd)
+let FORMS = null;
+function buildForms() {
+  FORMS = new Map();
+  const add = (k, v) => { k = TR.lc(k); if (!FORMS.has(k)) FORMS.set(k, []); const a = FORMS.get(k); if (!a.some(x => x.t === v.t)) a.push(v); };
+  const P = ['ik', 'jij', 'hij/zij', 'wij', 'jullie/u', 'zij'];
+  [['ben', 'beni', 'bana', 'benim', 'bende', 'benden', 'benimle'], ['sen', 'seni', 'sana', 'senin', 'sende', 'senden', 'seninle'], ['o', 'onu', 'ona', 'onun', 'onda', 'ondan', 'onunla'], ['biz', 'bizi', 'bize', 'bizim', 'bizde', 'bizden', 'bizimle'], ['siz', 'sizi', 'size', 'sizin', 'sizde', 'sizden', 'sizinle'], ['onlar', 'onları', 'onlara', 'onların', 'onlarda', 'onlardan', 'onlarla']].forEach((r, p) => {
+    const nl = [P[p], ['mij', 'jou', 'hem/haar', 'ons', 'jullie/u', 'hen'][p]];
+    r.forEach((f, i) => add(f, { t: i === 0 ? nl[0] : i === 1 ? nl[1] : i === 2 ? 'aan/naar ' + nl[1] : i === 3 ? ['mijn', 'jouw', 'zijn/haar', 'ons', 'jullie/uw', 'hun'][p] : i === 4 ? 'bij ' + nl[1] : i === 5 ? 'van ' + nl[1] : 'met ' + nl[1] }));
+  });
+  for (const w of ALLW) {
+    for (const a of altsOf(w.tr)) {
+      add(a, { t: w.nl, w, base: 1 });
+      if (isVerb(a)) {
+        const v = verbObj(a);
+        for (const [t, lab] of [...VT, ['abil', 'kunnen'], ['meli', 'moeten']]) for (let p = 0; p < 6; p++) {
+          try { add(TR.conj(v, t, p), { t: `${w.nl.split(' / ')[0]}: ${P[p]}, ${lab}`, w }); add(TR.conj(v, t, p, true), { t: `${w.nl.split(' / ')[0]}: ${P[p]}, ${lab}, ontkennend`, w }); } catch (e) {}
+        }
+        try { add(TR.conj(v, 'imp', 1), { t: w.nl.split(' / ')[0] + ': gebiedende wijs (jij)', w }); add(TR.conj(v, 'imp', 4), { t: w.nl.split(' / ')[0] + ': gebiedende wijs (u/jullie)', w }); } catch (e) {}
+      } else if (!a.includes(' ') && !NOFORMS.has(a)) {
+        const f = TR.noun(nounObj(a)), nl = w.nl.split(' / ')[0];
+        for (const [k, lab] of CASES) if (f[k]) add(f[k], { t: `${nl}: ${lab}`, w });
+        for (const [k, lab] of POSSL) if (f[k]) add(f[k], { t: `${lab} ${nl}`, w });
+        for (let p = 0; p < 6; p++) if (p !== 2) add(copS(a, p), { t: `${P[p]} ${['ben', 'bent', 'is', 'zijn', 'zijn', 'zijn'][p]} ${nl}`, w });
+        for (let p = 0; p < 6; p++) if (p !== 2) add(TR.cop(f.loc, p), { t: `${P[p]} ${['ben', 'bent', 'is', 'zijn', 'zijn', 'zijn'][p]} in/op/bij ${nl}`, w });
+      }
+    }
+  }
+}
+const SUFX = [[/^(y?[ae])$/, 'naar'], [/^([dt][ae])$/, 'in/op/bij'], [/^([dt][ae]n)$/, 'van/uit'], [/^(y?[ıiuü])$/, 'lijdend voorwerp'], [/^(n?[ıiuü]n)$/, 'van (bezit)'], [/^(y?l[ae])$/, 'met'], [/^(l[ıiuü])$/, 'met/uit'], [/^(l[ae]r)$/, 'meervoud']];
+function glossTok(tok) {
+  const clean = TR.lc(tok).replace(/[.,!?;:"“”()…]/g, '');
+  if (!clean) return null;
+  if (!FORMS) buildForms();
+  if (FORMS.has(clean)) { const g = FORMS.get(clean), b = g.filter(x => x.base); return b.length ? b : g; }
+  const fn = { mı: 'vraagwoordje', mi: 'vraagwoordje', mu: 'vraagwoordje', mü: 'vraagwoordje', da: 'ook', de: 'ook', ve: 'en', ama: 'maar', ile: 'met', için: 'voor', gibi: 'zoals', daha: 'nog / meer', en: 'meest', çok: 'zeer / veel' }[clean];
+  if (fn) return [{ t: fn }];
+  const bare = tok.replace(/[.,!?;:"“”()…]/g, '');
+  if (bare === ME()) return [{ t: 'jouw naam' }];
+  if (['Elif', 'Ayşe', 'Kerem', 'Emine', 'Selin', 'Mert', 'Zeynep', 'Ahmet', 'Murat', 'Mehmet', 'Fatma', 'Ali', 'Can'].includes(bare)) return [{ t: 'naam' }];
+  const ap = clean.split(/['’]/);
+  if (ap.length === 2) { const s = SUFX.find(([re]) => re.test(ap[1])); return [{ t: `${tok.split(/['’]/)[0]}: naam + uitgang -${ap[1]}${s ? ' (' + s[1] + ')' : ''}` }]; }
+  for (const q of ['mıyım', 'misin', 'mısın', 'musun', 'müsün', 'miyim', 'muyum', 'müyüm']) if (clean.endsWith(q) && FORMS.has(clean.slice(0, -q.length))) return FORMS.get(clean.slice(0, -q.length)).map(x => ({ ...x, t: x.t + ' + vraag' }));
+  return null;
+}
+function glossLine(tr) {
+  const toks = tr.split(/\s+/).filter(Boolean), out = [];
+  for (let i = 0; i < toks.length; i++) {
+    let hit = null;
+    for (let n = Math.min(3, toks.length - i); n >= 2 && !hit; n--) { const ph = toks.slice(i, i + n).join(' '); const g = FORMS?.get(TR.lc(ph).replace(/[.,!?;:"“”()…]/g, '')); if (g) { hit = { tok: ph, g }; i += n - 1; } }
+    if (!hit) hit = { tok: toks[i], g: glossTok(toks[i]) };
+    out.push(hit);
+  }
+  return out;
+}
+function glossHtml(tr) {
+  if (!FORMS) buildForms();
+  return `<div class="gloss">${glossLine(tr).map(({ tok, g }) => `<span class="gw"${g?.[0]?.w ? ` data-wi="${esc(g[0].w.tr)}" role="button" tabindex="0"` : ''}><b>${esc(tok.replace(/[.,!?;:…]+$/, ''))}</b><small>${g ? esc(g.slice(0, 2).map(x => x.t).join(' · of ')) : '?'}</small></span>`).join('')}</div>`;
+}
+// Woordkaart
+function wordSheet(tr) {
+  const w = ALLW.find(x => x.tr === tr) || { tr, nl: '' }, a = altsOf(w.tr)[0], note = noteOf(w);
+  let forms = '';
+  if (isVerb(a)) {
+    const v = verbObj(a);
+    forms = `<h4>Zo verandert het werkwoord per persoon</h4><div class="scroll"><table class="g conj"><tr><th></th>${VT.map(t => `<th>${t[1]}</th>`).join('')}</tr>
+      ${LV.map((p, i) => `<tr><td class="mute">${p} <small>(${PNL[i]})</small></td>${VT.map(t => `<td say>${esc(TR.conj(v, t[0], i))}</td>`).join('')}</tr>`).join('')}
+      <tr><td class="mute">niet (ik)</td>${VT.map(t => `<td say>${esc(TR.conj(v, t[0], 0, true))}</td>`).join('')}</tr></table></div>
+      <p class="small">Gebiedende wijs: <span say>${esc(TR.conj(v, 'imp', 1))}</span> (jij) · <span say>${esc(TR.conj(v, 'imp', 4))}</span> (u/jullie). Het persoonlijk voornaamwoord (ben, sen…) laat je meestal weg: de uitgang zegt al wie het doet.</p>`;
+  } else if (!a.includes(' ') && !/[!?]/.test(a) && !NOFORMS.has(a)) {
+    const f = TR.noun(nounObj(a)), nl = w.nl.split(' / ')[0];
+    forms = `<details open><summary><b>Mijn, jouw, zijn…</b> (als het een zelfstandig naamwoord is)</summary><div class="scroll"><table class="g">${POSSL.map(([k, lab], i) => `<tr><td class="mute">(${['benim', 'senin', 'onun', 'bizim', 'sizin', 'onların'][i]}) ${lab}</td><td say>${esc(f[k])}</td></tr>`).join('')}</table></div></details>
+      <details><summary><b>Naamvallen</b>: in, naar, van, met…</summary><table class="g">${CASES.map(([k, lab]) => `<tr><td class="mute">${lab}</td><td say>${esc(f[k])}</td></tr>`).join('')}</table></details>
+      <details><summary><b>Ik ben, jij bent…</b> (bv. bij beroepen en eigenschappen)</summary><table class="g">${LV.map((p, i) => `<tr><td class="mute">${p} <small>(${PNL[i]})</small></td><td say>${esc(copS(a, i))}</td></tr>`).join('')}<tr><td class="mute">niet (ik)</td><td say>${esc(copS(a, 0, true))}</td></tr></table></details>
+      <p class="small mute">Deze vormen maakt de app zelf volgens de klankregels (klinkerharmonie, k→ğ enz.). Bij een uitzondering kan een vorm afwijken. Is het geen zelfstandig naamwoord (bijvoorbeeld een bijvoeglijk naamwoord), dan is alleen "ik ben…" zinvol.</p>`;
+  }
+  const ov = document.createElement('div');
+  ov.className = 'cele'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Uitleg bij ' + a);
+  ov.innerHTML = `<div class="card wsheet"><div class="row" style="justify-content:space-between;align-items:flex-start"><div class="row">${playBtn(a, 'big')}<div><div class="q" style="font-size:24px;font-weight:600">${esc(w.tr)}</div><div class="mute">${esc(w.nl)}${w.u ? ' · les ' + w.u : ''}</div></div></div><button class="btn soft sm" data-close aria-label="Sluiten">✕</button></div>
+    ${note ? `<div class="note small" style="margin-top:12px"><b>Wanneer gebruik je dit?</b><br>${esc(note)}</div>` : ''}${forms}
+    ${isVerb(a) ? '<p class="small"><a href="#grammatica" data-close>Alle tijden en persoonsvormen in Grammatica →</a></p>' : ''}</div>`;
+  document.body.appendChild(ov);
+  const close = () => ov.remove();
+  ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('[data-close]')) close(); });
+  addEventListener('keydown', function k(e) { if (e.key === 'Escape') { close(); removeEventListener('keydown', k); } });
+  ov.querySelector('[data-close]').focus({ preventScroll: true });
+  say(a);
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-wi]'); if (b) { e.stopPropagation(); wordSheet(b.dataset.wi); } }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches?.('[data-wi]')) wordSheet(e.target.dataset.wi); });
+const infoBtn = tr => `<button class="ib" data-wi="${esc(tr)}" aria-label="Uitleg bij ${esc(tr)}" title="Uitleg en vormen">i</button>`;
+// Overzicht per persoon (Grammatica)
+function personsCard() {
+  return `<div class="card" id="personen" style="margin-top:18px"><h3>Per persoon: ik, jij, hij/zij, wij, jullie/u, zij</h3>
+    <ul class="small" style="padding-left:18px"><li><b>O</b> betekent hij, zij én het: Turks heeft geen mannelijk of vrouwelijk.</li>
+    <li><b>Sen</b> = jij (familie, vrienden). <b>Siz</b> = u (beleefd) én jullie.</li>
+    <li>Het voornaamwoord laat je meestal weg, want de <b>uitgang</b> laat al zien wie het is: <i>geliyorum</i> = ik kom. Gebruik ben, sen… alleen voor nadruk.</li>
+    <li>Uitgangen volgen de <b>klinkerharmonie</b>: de klinker in de uitgang past zich aan de laatste klinker van het woord aan (ev<b>im</b>, okul<b>um</b>, kitab<b>ım</b>, göz<b>üm</b>).</li></ul>
+    <div class="row" style="margin:10px 0"><label class="small">Voorbeeldwoord <input class="inp" id="pw" value="öğretmen" lang="tr" autocapitalize="off" style="width:160px"></label></div>
+    <div class="scroll" id="ptab"></div>
+    <h4>De voornaamwoorden zelf</h4><div class="scroll"><table class="g"><tr><th></th><th>wie?</th><th>mij/jou…</th><th>aan mij…</th><th>mijn…</th><th>bij mij</th><th>van mij</th><th>met mij</th></tr>
+    ${[['ik', 'ben', 'beni', 'bana', 'benim', 'bende', 'benden', 'benimle'], ['jij', 'sen', 'seni', 'sana', 'senin', 'sende', 'senden', 'seninle'], ['hij/zij/het', 'o', 'onu', 'ona', 'onun', 'onda', 'ondan', 'onunla'], ['wij', 'biz', 'bizi', 'bize', 'bizim', 'bizde', 'bizden', 'bizimle'], ['jullie/u', 'siz', 'sizi', 'size', 'sizin', 'sizde', 'sizden', 'sizinle'], ['zij (mv.)', 'onlar', 'onları', 'onlara', 'onların', 'onlarda', 'onlardan', 'onlarla']].map(r => `<tr><td class="mute">${r[0]}</td>${r.slice(1).map(x => `<td say>${x}</td>`).join('')}</tr>`).join('')}</table></div>
+    <h4>Werkwoorduitgangen per tijd</h4><div class="scroll"><table class="g"><tr><th></th><th>nu</th><th>verleden</th><th>toekomst</th><th>"zijn"</th></tr>
+    ${[['ik', '-iyorum', '-dim', '-eceğim', '-(y)im'], ['jij', '-iyorsun', '-din', '-eceksin', '-sin'], ['hij/zij', '-iyor', '-di', '-ecek', '–'], ['wij', '-iyoruz', '-dik', '-eceğiz', '-(y)iz'], ['jullie/u', '-iyorsunuz', '-diniz', '-eceksiniz', '-siniz'], ['zij', '-iyorlar', '-diler', '-ecekler', '-ler']].map(r => `<tr><td class="mute">${r[0]}</td>${r.slice(1).map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</table></div>
+    <p class="small mute">De klinkers (i/ı/u/ü en e/a) en soms de medeklinker (d/t) passen zich aan het woord aan. Kies hierboven een werkwoord in de werkwoordtabel om alle vormen uitgeschreven te zien.</p></div>`;
+}
+function personsFill() {
+  const inp = $('#pw'); if (!inp) return;
+  const draw = () => {
+    const a = TR.lc(inp.value.trim()).replace(/[^a-zçğıöşüâîû]/g, '') || 'öğretmen', f = TR.noun(nounObj(a));
+    $('#ptab').innerHTML = `<table class="g"><tr><th></th><th>ik ben… / jij bent…</th><th>mijn… / jouw…</th></tr>${LV.map((p, i) => `<tr><td class="mute">${p} <small>(${PNL[i]})</small></td><td say>${esc(copS(a, i))}</td><td say>${esc(f[POSSL[i][0]])}</td></tr>`).join('')}</table>`;
+  };
+  inp.oninput = draw; draw();
+}
 function wordSession(ws, mode) {
   const dn = dayNum(today());
   const due = shuffle(ws.filter(w => S.srs[w.tr] && S.srs[w.tr][1] <= dn));
@@ -594,7 +729,7 @@ function scriptBox(host, l) {
       <div class="row small"><label>Mijn rol <select id="srl">${people.map(p => `<option ${p === me ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></label>
       <span class="mute">Beurten in deze les: ${cnt(l.n, 'gesprek')}</span></div></div>
       <div class="chat" id="sch">${log.map(m => m.u ? `<div class="msg u"><div class="bub">${esc(m.said)}</div><div class="fbk" style="background:${m.pct >= 75 ? 'color-mix(in srgb,var(--ok) 14%,transparent)' : ''}">${m.pct >= 75 ? 'Goed! ' : m.pct >= 40 ? 'Bijna. ' : 'Zo zeg je het: '}<b say>${esc(m.tr)}</b></div></div>` :
-        `<div class="msg"><div class="who small mute">${esc(m.who)}</div><div class="bub"><div say>${esc(m.tr)}</div><details class="nl"><summary>Vertaling</summary>${esc(m.nl)}</details></div></div>`).join('')}</div>
+        `<div class="msg"><div class="who small mute">${esc(m.who)}</div><div class="bub"><div say>${esc(m.tr)}</div><details class="nl"><summary>Vertaling en uitleg</summary>${esc(m.nl)}${glossHtml(m.tr)}</details></div></div>`).join('')}</div>
       ${done ? `<div class="qcard" style="max-width:760px;margin-top:14px"><div class="q">Gesprek klaar!</div><p class="h">${good} van ${mine} beurten in één keer goed.</p>
         <div class="row"><button class="btn" id="sagain">Nog een keer</button>${people.length > 1 ? `<button class="btn soft" id="sswap">Speel de andere rol</button>` : ''}${l.dialog.length ? '' : `<button class="btn soft" id="snew">Ander gesprek</button>`}</div></div>` :
       `<div class="qcard" style="max-width:760px;margin-top:14px"><div class="small mute">Jouw beurt (${esc(me)}). Zeg in het Turks:</div><div class="q">${esc(cur[2])}</div>
@@ -796,7 +931,8 @@ function vLesson(n, tab) {
   if (tab === 'uitleg') {
     body.innerHTML = `<div class="prose"><div class="scroll">${l.grammar}</div>
       ${l.ex.length ? `<h4>Voorbeeldzinnen</h4>${l.ex.map(([t, d]) => `<div class="ex">${playBtn(t)}<div><div class="tr">${esc(t)}</div><div class="mute">${esc(d)}</div></div></div>`).join('')}` : ''}
-      <div class="row" style="margin-top:20px"><button class="btn" id="read">${S.done[n]?.les ? 'Gelezen ✓' : 'Ik heb de uitleg gelezen'}</button><a class="btn soft" href="#les-${n}-woorden">Naar de woorden</a></div></div>`;
+      <div class="row" style="margin-top:20px"><button class="btn" id="read">${S.done[n]?.les ? 'Gelezen ✓' : 'Ik heb de uitleg gelezen'}</button><a class="btn soft" href="#les-${n}-woorden">Naar de woorden</a></div>
+      <p class="small mute" style="margin-top:14px">Hoe veranderen woorden voor ik, jij, hij/zij, wij, jullie/u en zij? Zie het overzicht <a href="#grammatica">Per persoon in Grammatica</a>. Bij elk woord kun je op <b>i</b> tikken voor uitleg en alle vormen.</p></div>`;
     body.querySelector('#read').onclick = e => { mark(n, 'les'); e.target.textContent = 'Gelezen ✓'; };
   }
   if (tab === 'woorden') wordsPanel(body, wordsFor(l), `Woorden ${l.review ? 'uit les ' + l.review.join(', ') : l.exam ? 'uit de hele cursus' : 'van deze les'}`);
@@ -819,20 +955,22 @@ function vLesson(n, tab) {
   if (tab === 'dialoog') {
     if (!l.dialog.length) { body.innerHTML = '<p>Deze week heeft geen dialoog. Ga naar Oefenen.</p>'; return; }
     const people = [...new Set(l.dialog.map(d => d[0]))];
-    let me = people.includes(ME()) ? ME() : people[1] || people[0], hide = false, showNl = true;
+    let me = people.includes(ME()) ? ME() : people[1] || people[0], hide = false, showNl = true, gloss = false;
     const draw = () => {
       body.innerHTML = `<div class="row" style="margin-bottom:16px"><button class="btn" id="all">Speel hele dialoog</button><button class="btn soft" id="slw">Langzaam</button>
         <label class="row small"><input type="checkbox" id="nl" ${showNl ? 'checked' : ''}> Vertaling</label>
         <label class="row small"><input type="checkbox" id="hd" ${hide ? 'checked' : ''}> Mijn rol verbergen</label>
+        <label class="row small"><input type="checkbox" id="gl" ${gloss ? 'checked' : ''}> Uitleg per woord</label>
         <label class="small">Mijn rol <select id="rl">${people.map(p => `<option ${p === me ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></label></div>
-        <div class="dl ${hide ? 'hidetr' : ''}">${l.dialog.map(([who, tr, nl]) => `<div class="ln ${who === me ? 'me' : ''}">${playBtn(tr)}<div><div class="who">${esc(who)}</div><div class="bub"><div class="trtxt" say>${esc(tr)}</div>${showNl ? `<div class="nl">${esc(nl)}</div>` : ''}</div></div></div>`).join('')}</div>
-        <p class="small mute" style="max-width:60ch">Tip: zet "Mijn rol verbergen" aan, lees de Nederlandse zin en zeg de Turkse zin hardop. Klik daarna op de vage tekst om te controleren.</p>
+        <div class="dl ${hide ? 'hidetr' : ''}">${l.dialog.map(([who, tr, nl]) => `<div class="ln ${who === me ? 'me' : ''}">${playBtn(tr)}<div><div class="who">${esc(who)}</div><div class="bub"><div class="trtxt" say>${esc(tr)}</div>${showNl ? `<div class="nl">${esc(nl)}</div>` : ''}${gloss ? glossHtml(tr) : ''}</div></div></div>`).join('')}</div>
+        <p class="small mute" style="max-width:60ch">Tip: zet "Uitleg per woord" aan om te zien wat elk woord betekent en welke vorm het is; tik op een woord voor meer uitleg. Of zet "Mijn rol verbergen" aan, lees de Nederlandse zin en zeg de Turkse zin hardop. Klik daarna op de vage tekst om te controleren.</p>
         <div class="row" style="margin-top:14px"><button class="btn" id="dd">${S.done[n]?.dialoog ? 'Geoefend ✓' : 'Dialoog geoefend'}</button></div>`;
       const lines = l.dialog.map(d => ({ text: d[1], who: d[0] }));
       body.querySelector('#all').onclick = () => sayLines(lines);
       body.querySelector('#slw').onclick = () => { rate = .7; sayLines(lines).finally(() => rate = 1); };
       body.querySelector('#nl').onchange = e => { showNl = e.target.checked; draw(); };
       body.querySelector('#hd').onchange = e => { hide = e.target.checked; draw(); };
+      body.querySelector('#gl').onchange = e => { gloss = e.target.checked; draw(); };
       body.querySelector('#rl').onchange = e => { me = e.target.value; draw(); };
       body.querySelector('#dd').onclick = e => { mark(n, 'dialoog'); e.target.textContent = 'Geoefend ✓'; };
     };
@@ -857,7 +995,7 @@ function wordsPanel(body, ws, title) {
       <div class="chips" style="margin:12px 0">${[['mix', 'Gemengd'], ['nl2tr', 'Nederlands → Turks typen'], ['tr2nl', 'Turks → betekenis'], ['listen', 'Luisteren en typen']].map(([k, t]) => `<button aria-pressed="${k === mode}" data-m="${k}">${t}</button>`).join('')}</div>
       <div class="quiz" id="wq"></div></div>
       <div><h3>Woordenlijst</h3><div class="row small mute" style="margin-bottom:8px"><span class="lv" style="width:10px;height:10px;border-radius:50%;background:var(--line)"></span>nieuw<span class="lv" style="width:10px;height:10px;border-radius:50%;background:var(--warn)"></span>bezig<span class="lv" style="width:10px;height:10px;border-radius:50%;background:var(--tur)"></span>vast</div>
-      <div class="wlist" style="grid-template-columns:1fr">${ws.map((w, i) => `<div><span class="lv" style="background:${lv[i] >= 4 ? 'var(--tur)' : lv[i] >= 1 ? 'var(--warn)' : 'var(--line)'}"></span><b say>${esc(w.tr)}</b><span class="mute">${esc(w.nl)}</span></div>`).join('')}</div></div></div>`;
+      <div class="wlist" style="grid-template-columns:1fr">${ws.map((w, i) => `<div><span class="lv" style="background:${lv[i] >= 4 ? 'var(--tur)' : lv[i] >= 1 ? 'var(--warn)' : 'var(--line)'}"></span><b say>${esc(w.tr)}</b><span class="mute">${esc(w.nl)}</span>${infoBtn(w.tr)}</div>`).join('')}</div></div></div>`;
     body.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { mode = b.dataset.m; draw(); });
     const sess = wordSession(ws, mode), wq = $('#wq');
     const bar = document.createElement('div'); wq.before(bar);
@@ -907,7 +1045,7 @@ function vWords() {
     const q = deacc(norm(e.target.value)); const out = $('#wsr');
     if (q.length < 2) { out.innerHTML = ''; return; }
     const hits = ALLW.filter(w => deacc(norm(w.tr)).includes(q) || w.nl.toLowerCase().includes(e.target.value.toLowerCase())).slice(0, 40);
-    out.innerHTML = `<div class="card" style="margin-bottom:16px"><div class="wlist">${hits.map(w => `<div><b say>${esc(w.tr)}</b><span class="mute">${esc(w.nl)} · les ${w.u}</span></div>`).join('') || '<p class="mute">Niets gevonden.</p>'}</div></div>`;
+    out.innerHTML = `<div class="card" style="margin-bottom:16px"><div class="wlist">${hits.map(w => `<div><b say>${esc(w.tr)}</b><span class="mute">${esc(w.nl)} · les ${w.u}</span>${infoBtn(w.tr)}</div>`).join('') || '<p class="mute">Niets gevonden.</p>'}</div></div>`;
   };
 }
 function vGrammar() {
@@ -920,7 +1058,7 @@ function vGrammar() {
       <select id="vsel" aria-label="Werkwoord" style="width:100%">${VERBS.map(v => `<option value="${esc(v.i)}">${esc(v.i)} · ${esc(v.nl)}</option>`).join('')}</select><div class="scroll" id="vtab" style="margin-top:12px"></div></div>
     <div class="card"><h3>Naamvallen</h3><p class="mute small">Typ een zelfstandig naamwoord. Werkt voor regelmatige woorden; uitzonderingen (zoals su → suyu, isim → ismi) volgen de regel niet.</p>
       <div class="row"><input class="inp" id="nin" value="kitap" lang="tr" autocapitalize="off" aria-label="Zelfstandig naamwoord" style="flex:1"><label class="small row"><input type="checkbox" id="nprop"> eigennaam</label></div><div class="scroll" id="ntab" style="margin-top:12px"></div></div>
-    </div>
+    </div>${personsCard()}
     <h3 style="margin-top:32px">Vrij oefenen</h3><div class="chips" id="gch" style="margin-bottom:16px">${allDrills.map(d => `<button aria-pressed="${d === cur}" data-d="${d}">${esc(DRILL_INFO[d])}</button>`).join('')}</div><div class="quiz" id="gq"></div>
     <h3 style="margin-top:32px">Uitleg per les</h3><div class="grid">${topics.map(l => `<a class="card" href="#les-${l.n}-uitleg" style="text-decoration:none"><span class="pill">Les ${l.n}</span><h3 style="margin-top:8px">${esc(l.sub)}</h3></a>`).join('')}</div>
   </div></section>`;
@@ -940,7 +1078,7 @@ function vGrammar() {
   };
   $('#vsel').onchange = e => { vi = e.target.value; vt(); };
   $('#nin').oninput = nt; $('#nprop').onchange = nt;
-  vt(); nt();
+  vt(); nt(); personsFill();
   const dq = () => quiz($('#gq'), () => gen(cur), {});
   $('#gch').onclick = e => { const b = e.target.closest('[data-d]'); if (!b) return; cur = b.dataset.d; $('#gch').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); dq(); };
   dq();

@@ -1,5 +1,5 @@
 // Offline-ondersteuning: eerst het netwerk (voor updates), anders de bewaarde kopie.
-const V = 'lale-v6';
+const V = 'lale-v7';
 const SHELL = ['./', 'index.html', 'app.js', 'data.js', 'tr.js', 'config.js', 'vendor/supabase.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/aferin.svg'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k))))); self.clients.claim(); });
