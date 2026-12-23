@@ -467,7 +467,8 @@ function wordSession(ws, mode) {
   const list = [...fresh.map(w => ({ w, intro: true })), ...due.map(w => ({ w })), ...rest.map(w => ({ w }))].slice(0, 20);
   if (!list.length) ws.forEach(w => list.push({ w }));
   let i = 0;
-  return () => {
+  const unseen = () => { const inList = new Set(list.map(x => x.w.tr)); return ws.filter(w => !S.srs[w.tr] && !inList.has(w.tr)); };
+  const nextFn = () => {
     const it = list[i++ % list.length], w = it.w, m = mode === 'mix' ? rnd(['nl2tr', 'tr2nl', 'listen']) : mode;
     const base = { w, say: altsOf(w.tr)[0], nl: w.nl, intro: it.intro && !S.srs[w.tr] };
     if (m === 'tr2nl') {
@@ -478,6 +479,10 @@ function wordSession(ws, mode) {
     if (m === 'listen') return { ...base, q: 'Luister en typ het Turkse woord', h: 'Betekenis: ' + w.nl, a: altsOf(w.tr), auto: true };
     return { ...base, q: w.nl, h: 'Typ in het Turks', a: altsOf(w.tr) };
   };
+  // Direct de volgende 8 nieuwe woorden toevoegen, zonder terug te gaan
+  nextFn.more = () => { const add = unseen().slice(0, 8); i = i % list.length; list.splice(i, 0, ...add.map(w => ({ w, intro: true }))); return add.length; };
+  nextFn.stat = () => ({ fresh: list.filter(x => x.intro && !S.srs[x.w.tr]).length, left: unseen().length, size: list.length });
+  return nextFn;
 }
 
 // ---------- spreekoefening ----------
@@ -799,7 +804,12 @@ function vLesson(n, tab) {
     if (l.exam) return examPanel(body, l);
     let cur = l.drills[0];
     const draw = () => {
-      body.innerHTML = `<div class="chips" style="margin-bottom:16px">${l.drills.map(d => `<button aria-pressed="${d === cur}" data-d="${d}">${esc(DRILL_INFO[d])}</button>`).join('')}</div><div class="quiz" id="qz"></div>
+      body.innerHTML = `<div class="chips" style="margin-bottom:16px">${l.drills.map(d => `<button aria-pressed="${d === cur}" data-d="${d}">${esc(DRILL_INFO[d])}</button>`).join('')}</div><details class="note small" style="margin-bottom:10px;max-width:760px"><summary><b>Zo werkt het</b></summary><ul style="padding-left:18px;margin:8px 0 0">
+        <li>Kies hierboven een soort oefening. Elke vraag wordt nieuw gemaakt, dus je kunt eindeloos doorgaan.</li>
+        <li>Typ je antwoord en druk op Enter (of Controleer). Nog een keer Enter geeft de volgende vraag.</li>
+        <li>Mis je Turkse letters op je toetsenbord? Gebruik de knoppen ç ğ ı İ ö ş ü. Alleen een verkeerde Turkse letter telt als "bijna goed" en wel mee.</li>
+        <li>Voor deze les heb je 30 goede antwoorden nodig, verdeeld over de soorten die je wilt.</li></ul></details>
+      <div class="quiz" id="qz"></div>
       <p class="small mute">Teller van deze les: ${Math.min(30, cnt(n, 'drill'))}/30 goed. Je kunt eindeloos doorgaan: elke vraag wordt nieuw gemaakt.</p>`;
       body.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { cur = b.dataset.d; draw(); });
       quiz($('#qz'), () => gen(cur, l), { onResult: (it, r) => { if (r) bump(n, 'drill'); } });
@@ -849,7 +859,19 @@ function wordsPanel(body, ws, title) {
       <div><h3>Woordenlijst</h3><div class="row small mute" style="margin-bottom:8px"><span class="lv" style="width:10px;height:10px;border-radius:50%;background:var(--line)"></span>nieuw<span class="lv" style="width:10px;height:10px;border-radius:50%;background:var(--warn)"></span>bezig<span class="lv" style="width:10px;height:10px;border-radius:50%;background:var(--tur)"></span>vast</div>
       <div class="wlist" style="grid-template-columns:1fr">${ws.map((w, i) => `<div><span class="lv" style="background:${lv[i] >= 4 ? 'var(--tur)' : lv[i] >= 1 ? 'var(--warn)' : 'var(--line)'}"></span><b say>${esc(w.tr)}</b><span class="mute">${esc(w.nl)}</span></div>`).join('')}</div></div></div>`;
     body.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { mode = b.dataset.m; draw(); });
-    quiz($('#wq'), wordSession(ws, mode), { onResult: (it, r) => { if (it.w) grade(it.w.tr, r > 0); } });
+    const sess = wordSession(ws, mode), wq = $('#wq');
+    const bar = document.createElement('div'); wq.before(bar);
+    const info = () => { const st = sess.stat(); bar.innerHTML = `<details class="note small" style="margin-bottom:10px"><summary><b>Zo werkt het</b></summary>
+        <ul style="padding-left:18px;margin:8px 0 0"><li>Een ronde bevat maximaal 8 <b>nieuwe woorden</b>, plus woorden die vandaag herhaald moeten worden. De ronde loopt door tot je stopt.</li>
+        <li>Een nieuw woord zie en hoor je eerst; daarna oefen je het. Goed gekend schuift het woord een niveau op en komt het later terug (na 1, 3, 7, 14 en 30 dagen). Fout begint het opnieuw.</li>
+        <li>Een woord telt als <b>geleerd</b> vanaf niveau 2. Voor de les moet 80% geleerd zijn.</li>
+        <li>Klaar met deze woorden? Tik op <b>+ 8 nieuwe woorden</b> om direct verder te gaan.</li></ul></details>
+      <div class="row small" style="margin-bottom:10px"><span class="mute">Deze ronde: ${st.size} woorden${st.fresh ? `, waarvan ${st.fresh} nog nieuw` : ''} · nog ${st.left} nieuwe woorden in deze lijst</span>
+      <button class="btn sm" id="more" ${st.left ? '' : 'disabled'}>+ ${Math.min(8, st.left) || 8} nieuwe woorden</button></div>`;
+      const open = bar.querySelector('details'); let seen = null; try { seen = localStorage.getItem('lale-wh'); } catch (e) {} open.open = wordsPanel.help ?? !seen; open.ontoggle = () => { wordsPanel.help = open.open; try { localStorage.setItem('lale-wh', 1); } catch (e) {} };
+      bar.querySelector('#more').onclick = () => { const k = sess.more(); toast(k ? k + ' nieuwe woorden toegevoegd.' : 'Er zijn geen nieuwe woorden meer in deze lijst.'); start(); }; };
+    const start = () => { info(); quiz($('#wq'), sess, { onResult: (it, r) => { if (it.w) grade(it.w.tr, r > 0); info(); } }); };
+    start();
   };
   draw();
 }
