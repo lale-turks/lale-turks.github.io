@@ -26,6 +26,26 @@ LESSONS.forEach(l => {
   l.W = (l.words || '').split(';').filter(Boolean).map(x => { const [tr, nl] = x.split('|'); return { tr: tr.trim(), nl: nl.trim(), u: l.n }; });
 });
 const ALLW = LESSONS.flatMap(l => l.W);
+// ---------- eigen naam in dialogen ----------
+// In de lesstof heet de cursist "Daan"; in de app wordt dat de voornaam van wie er ingelogd is.
+const ORIG = JSON.stringify(LESSONS.map(l => ({ dialog: l.dialog, phrases: l.phrases, ex: l.ex, chat: l.chat, grammar: l.grammar, write: l.write })));
+const ME = () => (S.name || (IN_CLAUDE && who ? who.trim().split(/\s+/)[0] : '') || 'Daan').trim();
+let persKey = '';
+function personalize() {
+  const n = ME(), f = S.sex === 'v', key = n + f;
+  if (key === persKey) return; persKey = key;
+  const fix = t => t.replace(/Daan Bey/g, n + (f ? ' Hanım' : ' Bey')).replace(/meneer Daan/g, (f ? 'mevrouw ' : 'meneer ') + n).replace(/\bDaan\b/g, n);
+  const walk = v => typeof v === 'string' ? fix(v) : Array.isArray(v) ? v.map(walk) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x)])) : v;
+  JSON.parse(ORIG).forEach((o, i) => Object.assign(LESSONS[i], walk(o)));
+}
+function setName(name, sex) { S.name = name.trim().split(/\s+/)[0] || ''; S.name = S.name.charAt(0).toLocaleUpperCase('tr') + S.name.slice(1); S.sex = sex; S.nameT = Date.now(); save(); route(); }
+function nameForm(compact) {
+  return `<form class="${compact ? 'note' : 'card'}" id="nmf" style="max-width:560px${compact ? ';margin:0 auto 16px' : ';margin-top:14px'}"><h3 style="margin-top:0">${compact ? 'Hoe heet je?' : 'Jouw naam in de lessen'}</h3>
+    <p class="small mute">In de dialogen speel jij een rol. Daar gebruiken we je voornaam, en in het Turks spreken anderen je aan met Bey (meneer) of Hanım (mevrouw).</p>
+    <div class="row"><input class="inp" id="nmi" autocomplete="given-name" placeholder="Voornaam" aria-label="Voornaam" value="${esc(S.name || (IN_CLAUDE ? ME() : ''))}" required style="flex:1;min-width:140px">
+    <select id="nms" aria-label="Aanspreekvorm"><option value="m" ${S.sex !== 'v' ? 'selected' : ''}>Bey (meneer)</option><option value="v" ${S.sex === 'v' ? 'selected' : ''}>Hanım (mevrouw)</option></select><button class="btn">Opslaan</button></div></form>`;
+}
+document.addEventListener('submit', e => { if (e.target.id !== 'nmf') return; e.preventDefault(); const v = e.target.querySelector('#nmi').value.trim(); if (!v) return; setName(v, e.target.querySelector('#nms').value); toast('Opgeslagen. In de lessen heet je nu ' + ME() + '.'); });
 const wordsFor = l => l.review ? l.review.flatMap(n => LESSONS[n - 1].W) : l.exam ? ALLW : l.W;
 const altsOf = tr => tr.split(' / ').map(s => s.trim());
 const LV = TR.PRON, PNL = TR.PRON_NL;
@@ -47,7 +67,7 @@ function useAccount(id) {
   S.owner = id; LSK = LS + ':' + id; saveLocal();
 }
 function save(which = 'profile') { saveLocal(); dirty[which] = 1; clearTimeout(saveT); saveT = setTimeout(flush, 1500); }
-const profileOf = () => ({ start: S.start, startT: S.startT, done: S.done, cnt: S.cnt, mins: S.mins, cando: S.cando, exam: S.exam, t: Date.now() });
+const profileOf = () => ({ name: S.name || '', sex: S.sex || '', nameT: S.nameT || 0, start: S.start, startT: S.startT, done: S.done, cnt: S.cnt, mins: S.mins, cando: S.cando, exam: S.exam, t: Date.now() });
 async function flush() {
   if (SB) return sbFlush();
   if (!db || !uid || !synced) return;
@@ -65,6 +85,7 @@ function setSync(s) {
 function merge(p, s) {
   if (p) {
     if ((p.startT || 0) > (S.startT || 0) && p.start) { S.start = p.start; S.startT = p.startT; }
+    if ((p.nameT || 0) > (S.nameT || 0)) { S.name = p.name; S.sex = p.sex; S.nameT = p.nameT; }
     for (const [u, o] of Object.entries(p.done || {})) S.done[u] = { ...o, ...(S.done[u] || {}) };
     for (const [u, o] of Object.entries(p.cnt || {})) { S.cnt[u] = S.cnt[u] || {}; for (const [k, v] of Object.entries(o)) S.cnt[u][k] = Math.max(v, S.cnt[u][k] || 0); }
     for (const [d, o] of Object.entries(p.mins || {})) { if (typeof o !== 'object') continue; S.mins[d] = S.mins[d] || {}; for (const [k, v] of Object.entries(o)) S.mins[d][k] = Math.max(v, S.mins[d][k] || 0); }
@@ -543,13 +564,13 @@ function scriptBox(host, l) {
   let src = scriptSrc(l), people, me, i, log, tries, good, hintLvl, busy;
   const reset = keepMe => {
     people = [...new Set(src.dialog.map(d => d[0]))];
-    if (!keepMe || !people.includes(me)) me = people.includes('Daan') ? 'Daan' : people[people.length - 1];
+    if (!keepMe || !people.includes(me)) me = people.includes(ME()) ? ME() : people[people.length - 1];
     i = 0; log = []; tries = 0; good = 0; hintLvl = 0; busy = false;
   };
   reset();
   const target = () => src.dialog[i];
   const scoreOf = (tr, said) => {
-    const t = tr.replace(/\bDaan\b/g, '').trim() || tr; // je eigen naam telt niet mee
+    const t = tr.split(ME()).join('').replace(/ (Bey|Hanım)\b/g, '').trim() || tr; // je eigen naam telt niet mee
     return compareSpeech(t, said);
   };
   const hint = tr => tr.split(' ').map(w => { const m = w.match(/^([^\wçğıöşüâîûÇĞİÖŞÜ]*)(.)(.*?)([.,!?…]*)$/i); return m ? m[1] + m[2] + m[3].replace(/./g, '·') + m[4] : w; }).join(' ');
@@ -731,7 +752,7 @@ function vToday() {
   const w = curWeek(), l = LESSONS[w - 1], t = tasks(l), wm = Math.round(weekMins(w)), due = dueWords().length;
   const fase = FASES.find(f => w >= f.weeks[0] && w <= f.weeks[1]);
   const nextT = t.find(x => !x.ok);
-  app.innerHTML = installHint() + `<section class="hero band"><div class="wrap"><div>
+  app.innerHTML = installHint() + (!IN_CLAUDE && uid && !S.name ? `<div class="wrap" style="padding-top:16px">${nameForm(1)}</div>` : '') + `<section class="hero band"><div class="wrap"><div>
     <div class="kicker">Week ${w} van 26 · ${esc(fase.name)} · ${fase.lvl}</div>
     <h1 say>${esc(l.title)}</h1><p class="sub">${esc(l.sub)}. ${esc(l.goal)}</p>
     <div class="ringrow">${ringSvg(wm / 240)}<p><b>${wm} van 240 minuten</b> deze week<br>${t.filter(x => x.ok).length} van ${t.length} onderdelen af</p></div>
@@ -788,7 +809,7 @@ function vLesson(n, tab) {
   if (tab === 'dialoog') {
     if (!l.dialog.length) { body.innerHTML = '<p>Deze week heeft geen dialoog. Ga naar Oefenen.</p>'; return; }
     const people = [...new Set(l.dialog.map(d => d[0]))];
-    let me = people.includes('Daan') ? 'Daan' : people[1] || people[0], hide = false, showNl = true;
+    let me = people.includes(ME()) ? ME() : people[1] || people[0], hide = false, showNl = true;
     const draw = () => {
       body.innerHTML = `<div class="row" style="margin-bottom:16px"><button class="btn" id="all">Speel hele dialoog</button><button class="btn soft" id="slw">Langzaam</button>
         <label class="row small"><input type="checkbox" id="nl" ${showNl ? 'checked' : ''}> Vertaling</label>
@@ -808,7 +829,7 @@ function vLesson(n, tab) {
     draw();
   }
   if (tab === 'spreken') {
-    const items = [...(l.phrases || []), ...l.dialog.filter(d => d[0] === 'Daan').map(d => [d[1], d[2]]), ...l.ex];
+    const items = [...(l.phrases || []), ...l.dialog.filter(d => d[0] === ME()).map(d => [d[1], d[2]]), ...l.ex];
     const src = items.length ? items : LESSONS.filter(x => (l.review || []).includes(x.n)).flatMap(x => x.phrases || []);
     body.innerHTML = '<div class="quiz" id="sp"></div>';
     speakTrainer($('#sp'), src.length ? src : LESSONS.flatMap(x => x.phrases || []), n);
@@ -931,7 +952,7 @@ function vSpeak() {
     <div class="card"><h3>Het Turkse alfabet</h3><p class="mute small">Tik op een letter om een voorbeeldwoord te horen.</p><div class="alpha">${ALPHA.map(([L, wd]) => `<button data-say="${esc(wd)}">${L}<small>${esc(wd)}</small></button>`).join('')}</div>
     <h3 style="margin-top:18px">Tongbrekers</h3>${TWISTERS.map(([t, d]) => `<div class="ex">${playBtn(t)}<div><div class="tr">${esc(t)}</div><div class="mute small">${esc(d)}</div></div></div>`).join('')}</div></div>
   </div></section>`;
-  const go = () => { const l = LESSONS[ln - 1]; speakTrainer($('#st'), [...l.phrases, ...l.dialog.filter(d => d[0] === 'Daan').map(d => [d[1], d[2]])], ln); };
+  const go = () => { const l = LESSONS[ln - 1]; speakTrainer($('#st'), [...l.phrases, ...l.dialog.filter(d => d[0] === ME()).map(d => [d[1], d[2]])], ln); };
   const s = $('#sl'); ln = +s.value; s.onchange = () => { ln = +s.value; go(); }; go();
 }
 function vChat() {
@@ -947,7 +968,7 @@ function vChat() {
 }
 function vAccount(sub) {
   const box = inner => { app.innerHTML = `<section class="band"><div class="wrap" style="max-width:560px"><h2>Account</h2>${inner}</div></section>`; };
-  if (IN_CLAUDE) return box(`<p>In Claude ben je automatisch ingelogd met je Claude-account${who ? ' (' + esc(who) + ')' : ''}. Je voortgang wordt daar bewaard.</p>
+  if (IN_CLAUDE) return box(`<p>In Claude ben je automatisch ingelogd met je Claude-account${who ? ' (' + esc(who) + ')' : ''}. Je voortgang wordt daar bewaard.</p>${nameForm()}
     <p>De losse Lale-app (op je beginscherm) heeft een eigen login. Wil je je voortgang van hier meenemen? Ga naar <a href="#voortgang">Voortgang</a>, kopieer de back-upcode en plak die in de app.</p>`);
   if (!CFG.url) return box(`<p>Inloggen is nog niet ingesteld voor deze app. Je voortgang wordt op dit apparaat bewaard.</p>`);
   if (!SB) return box('<p>Verbinden…</p>');
@@ -958,7 +979,7 @@ function vAccount(sub) {
   }
   if (uid) {
     box(`<div class="card"><p>Ingelogd als <b>${esc(who)}</b>.</p><p class="small mute">Log op je iPhone en je laptop in met hetzelfde e-mailadres: je voortgang wordt automatisch samengevoegd. Iedereen heeft een eigen, privé voortgang.</p>
-      <div class="row"><button class="btn soft" id="sy">Nu synchroniseren</button><button class="btn alt" id="lo">Uitloggen</button></div></div>`);
+      <div class="row"><button class="btn soft" id="sy">Nu synchroniseren</button><button class="btn alt" id="lo">Uitloggen</button></div></div>${nameForm()}`);
     $('#sy').onclick = async () => { dirty = { profile: 1, srs: 1 }; await flush(); toast(syncState === 'ok' ? 'Gesynchroniseerd.' : 'Synchroniseren lukte niet.'); };
     $('#lo').onclick = sbLogout;
     return;
@@ -1026,7 +1047,7 @@ function vProgress() {
 // ---------- routering ----------
 function route() {
   const h = (location.hash || '#vandaag').slice(1);
-  dTarget = null; keyTarget = null;
+  dTarget = null; keyTarget = null; personalize();
   if (dict) dict.stop?.().catch?.(() => {});
   const [v, a, b] = h.split('-');
   document.querySelectorAll('#nav a').forEach(x => x.toggleAttribute('aria-current', x.getAttribute('href') === '#' + (v === 'les' ? 'cursus' : v)));
